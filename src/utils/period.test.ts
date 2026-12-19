@@ -50,14 +50,14 @@ const periodOf = (date: string) => {
 };
 
 describe('getRecordPeriod', () => {
-  // A period is whole Ahad-Sabtu weeks, starting on the Sunday dated 13-19:
-  // the week that contains the 19th opens the next period.
+  // A period is whole Ahad-Sabtu weeks, starting on the Sunday dated 14-20:
+  // a week that is over by the 19th stays in the period that ends that month.
   it.each([
-    ['2026-09-01', 'Agustus - September 2026', '2026-08-16', '2026-09-12', 4],
-    ['2026-10-01', 'September - Oktober 2026', '2026-09-13', '2026-10-17', 5],
+    ['2026-09-01', 'Agustus - September 2026', '2026-08-16', '2026-09-19', 5],
+    ['2026-10-01', 'September - Oktober 2026', '2026-09-20', '2026-10-17', 4],
     ['2026-11-01', 'Oktober - November 2026', '2026-10-18', '2026-11-14', 4],
-    ['2026-12-01', 'November - Desember 2026', '2026-11-15', '2026-12-12', 4],
-    ['2027-01-01', 'Desember 2026 - Januari 2027', '2026-12-13', '2027-01-16', 5],
+    ['2026-12-01', 'November - Desember 2026', '2026-11-15', '2026-12-19', 5],
+    ['2027-01-01', 'Desember 2026 - Januari 2027', '2026-12-20', '2027-01-16', 4],
   ])('puts %s in %s', (date, label, start, end, weekCount) => {
     const period = periodOf(date);
     expect(period.label).toBe(label);
@@ -66,12 +66,14 @@ describe('getRecordPeriod', () => {
     expect(periodWeeks(period)).toHaveLength(weekCount);
   });
 
-  it('changes period on the Sunday of the week with the 19th, not a day before', () => {
-    expect(periodOf('2026-09-12').label).toBe('Agustus - September 2026');
-    expect(periodOf('2026-09-13').label).toBe('September - Oktober 2026');
+  it('changes period on the Sunday after the last week that is over by the 19th', () => {
+    expect(periodOf('2026-09-19').label).toBe('Agustus - September 2026');
+    expect(periodOf('2026-09-20').label).toBe('September - Oktober 2026');
     expect(periodOf('2026-11-14').label).toBe('Oktober - November 2026');
     expect(periodOf('2026-11-15').label).toBe('November - Desember 2026');
-    // The 19th itself always opens the next period.
+    // A Saturday 19th closes its period; any other 19th is already in the next.
+    expect(periodOf('2026-12-19').label).toBe('November - Desember 2026');
+    expect(periodOf('2026-12-20').label).toBe('Desember 2026 - Januari 2027');
     expect(periodOf('2026-11-19').label).toBe('November - Desember 2026');
   });
 
@@ -106,17 +108,17 @@ describe('getRecordPeriod', () => {
 
       if (period.key !== previous.key) {
         // Periods join end to start; a new one opens on the Sunday dated
-        // 13-19 and ends on the Saturday dated 12-18, before the 19th.
+        // 14-20 and ends on the Saturday dated 13-19.
         const start = parseYMD(period.start) as Date;
         const end = parseYMD(period.end) as Date;
         const dayBefore = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1);
         expect(formatYMD(dayBefore)).toBe(previous.end);
         expect(start.getDay()).toBe(0);
-        expect(start.getDate()).toBeGreaterThanOrEqual(13);
-        expect(start.getDate()).toBeLessThanOrEqual(19);
+        expect(start.getDate()).toBeGreaterThanOrEqual(14);
+        expect(start.getDate()).toBeLessThanOrEqual(20);
         expect(end.getDay()).toBe(6);
-        expect(end.getDate()).toBeGreaterThanOrEqual(12);
-        expect(end.getDate()).toBeLessThanOrEqual(18);
+        expect(end.getDate()).toBeGreaterThanOrEqual(13);
+        expect(end.getDate()).toBeLessThanOrEqual(19);
         previous = period;
       }
     }
@@ -149,11 +151,14 @@ describe('periodWeeks', () => {
     expect(weeks[0]).toMatchObject({start: '2026-10-18', end: '2026-10-24'});
   });
 
-  it('adds a fifth week when the period is 35 days', () => {
-    const weeks = periodWeeks(periodOf('2026-10-01'));
-    expect(weeks).toHaveLength(5);
-    expect(weeks[0].title).toBe('13-19 September 2026');
-    expect(weeks[4].title).toBe('11-17 Oktober 2026');
+  it("matches the weeks the coordinator asked for in November - Desember 2026", () => {
+    expect(periodWeeks(periodOf('2026-12-01')).map((w) => w.title)).toEqual([
+      '15-21 November 2026',
+      '22-28 November 2026',
+      '29 November-5 Desember 2026',
+      '6-12 Desember 2026',
+      '13-19 Desember 2026',
+    ]);
   });
 
   it('is only ever four or five whole Ahad-Sabtu weeks', () => {
@@ -169,18 +174,18 @@ describe('periodWeeks', () => {
 
   it('titles a week that crosses the new year with the year it starts in', () => {
     const weeks = periodWeeks(periodOf('2027-01-01'));
-    expect(weeks[2].title).toBe('27 Desember-2 Januari 2026');
-    expect(weeks[2].end).toBe('2027-01-02');
+    expect(weeks[1].title).toBe('27 Desember-2 Januari 2026');
+    expect(weeks[1].end).toBe('2027-01-02');
   });
 });
 
 describe('periodRangeLabel', () => {
   it('shows the dates and the number of weeks', () => {
     expect(periodRangeLabel(periodOf('2026-11-01'))).toBe('18 Okt – 14 Nov 2026 · 4 pekan');
-    expect(periodRangeLabel(periodOf('2026-10-01'))).toBe('13 Sep – 17 Okt 2026 · 5 pekan');
+    expect(periodRangeLabel(periodOf('2026-12-01'))).toBe('15 Nov – 19 Des 2026 · 5 pekan');
   });
 
   it('names both years when the period crosses one', () => {
-    expect(periodRangeLabel(periodOf('2027-01-01'))).toBe('13 Des 2026 – 16 Jan 2027 · 5 pekan');
+    expect(periodRangeLabel(periodOf('2027-01-01'))).toBe('20 Des 2026 – 16 Jan 2027 · 4 pekan');
   });
 });

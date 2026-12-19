@@ -1,15 +1,16 @@
 /**
  * Monthly reporting periods and their weekly blocks.
  *
- * A report is whole Ahad-Sabtu weeks. The week that contains the 19th is not
- * in the period that ends that month; it opens the next one. So a period
- * starts on the Sunday that falls on the 13th-19th — there is exactly one —
- * and runs until the day before the next such Sunday. That is 28 or 35 days:
- * four weeks, or five when the calendar needs the extra one:
+ * A report is whole Ahad-Sabtu weeks. A week that is over by the 19th belongs
+ * to the period that ends that month; one still running after the 19th opens
+ * the next. So a period starts on the Sunday that falls on the 14th-20th —
+ * there is exactly one — and runs until the day before the next such Sunday.
+ * That is 28 or 35 days: four weeks, or five when the calendar needs the
+ * extra one:
  *
- *   Agustus - September 2026   16 Agu - 12 Sep   4 pekan
- *   September - Oktober 2026   13 Sep - 17 Okt   5 pekan
- *   Oktober - November 2026    18 Okt - 14 Nov   4 pekan
+ *   Oktober - November 2026        18 Okt - 14 Nov   4 pekan
+ *   November - Desember 2026       15 Nov - 19 Des   5 pekan
+ *   Desember 2026 - Januari 2027   20 Des - 16 Jan   4 pekan
  *
  * Periods join end to start, so every date is in exactly one period and one
  * week, whatever sessions exist.
@@ -40,7 +41,7 @@ const SHORT_MONTHS = [
 ] as const;
 
 /** A period never starts before this day of the month… */
-const BOUNDARY_FIRST_DAY = 13;
+const BOUNDARY_FIRST_DAY = 14;
 /** …and its weeks start on this weekday (0 = Ahad). */
 const WEEK_START_DAY = 0;
 
@@ -92,8 +93,8 @@ export function todayYMD(now: Date = new Date()): string {
 }
 
 /**
- * The day a new period starts in a month: the Sunday on the 13th-19th, which
- * opens the week that contains the 19th.
+ * The day a new period starts in a month: the Sunday on the 14th-20th, which
+ * opens the first week that ends after the 19th.
  * `monthIndex` is 0-based and may overflow (-1 is last December).
  */
 function periodBoundary(year: number, monthIndex: number): Date {

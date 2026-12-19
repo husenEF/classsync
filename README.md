@@ -75,23 +75,24 @@ pekan, siap disalin ke grup:
 ```
 Laporan Kursus periode September - Oktober 2026
 
-13-19 September 2026
-* Tgl Kursus : 14/09,
+20-26 September 2026
+* Tgl Kursus : 21/09,
 * Peserta : Ubin (H), Budi Santoso (S), Aan (I), Dewi Lestari (A)
-* Tgl Kursus : 16/09
+* Tgl Kursus : 23/09
 * Peserta : Aan (H), Ubin (H)
 ```
 
-Pekan yang memuat tanggal 19 tidak masuk periode bulan itu; pekan itu membuka
-periode berikutnya. Jadi periode mulai pada hari Ahad yang jatuh tanggal 13–19,
+Pekan yang sudah selesai pada tanggal 19 masuk periode bulan itu; pekan yang
+masih berjalan sesudahnya membuka periode berikutnya. Jadi periode mulai pada
+hari Ahad yang jatuh tanggal 14–20,
 dan berakhir hari Sabtu sebelum Ahad seperti itu di bulan berikutnya. Satu
 periode berisi empat pekan, atau lima bila jaraknya 35 hari:
 
 | Periode | Rentang | Pekan |
 |---|---|---|
-| September - Oktober 2026 | 13 Sep – 17 Okt | 5 |
 | Oktober - November 2026 | 18 Okt – 14 Nov | 4 |
-| November - Desember 2026 | 15 Nov – 12 Des | 4 |
+| November - Desember 2026 | 15 Nov – 19 Des | 5 |
+| Desember 2026 - Januari 2027 | 20 Des – 16 Jan | 4 |
 
 Periode saling bersambung, jadi setiap tanggal masuk tepat satu periode dan satu
 pekan. Rentang dan jumlah pekannya tampil di bawah pilihan *Periode laporan*.
