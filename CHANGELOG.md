@@ -17,6 +17,8 @@ release will refuse to run on an empty one.
 
 ## Unreleased
 
+## 2.11.1 — 2026-12-20
+
 ### Fixed
 
 - **Exports and backups are named with today's date before 07:00 WIB.** The
