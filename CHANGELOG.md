@@ -17,6 +17,8 @@ release will refuse to run on an empty one.
 
 ## Unreleased
 
+## 2.11.0 — 2026-12-20
+
 ### Added
 
 - **A missing teacher can have a substitute.** Once the teacher is marked
