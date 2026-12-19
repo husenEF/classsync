@@ -17,6 +17,12 @@ release will refuse to run on an empty one.
 
 ## Unreleased
 
+### Fixed
+
+- **Exports and backups are named with today's date before 07:00 WIB.** The
+  file name took the UTC date, so one downloaded early in the morning carried
+  yesterday's. The data inside was always right.
+
 ## 2.11.0 — 2026-12-20
 
 ### Added

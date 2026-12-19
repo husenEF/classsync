@@ -1674,7 +1674,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     const csvContent = "\uFEFF" + [headers, ...rows].join('\n');
-    downloadFile(csvContent, `ekspor-presensi-${new Date().toISOString().split('T')[0]}.csv`, 'text/csv;charset=utf-8;');
+    downloadFile(csvContent, `ekspor-presensi-${todayYMD()}.csv`, 'text/csv;charset=utf-8;');
   };
 
   const handleExportJSON = () => {
@@ -1685,7 +1685,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const jsonContent = JSON.stringify(selected, null, 2);
-    downloadFile(jsonContent, `ekspor-presensi-${new Date().toISOString().split('T')[0]}.json`, 'application/json;charset=utf-8;');
+    downloadFile(jsonContent, `ekspor-presensi-${todayYMD()}.json`, 'application/json;charset=utf-8;');
   };
 
   const handleCopySelectedCSV = () => {
@@ -2046,7 +2046,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         students: allStudents
       };
       const jsonContent = JSON.stringify(backupData, null, 2);
-      downloadFile(jsonContent, `ClassSync-cadangan-lengkap-${new Date().toISOString().split('T')[0]}.json`, 'application/json;charset=utf-8;');
+      downloadFile(jsonContent, `ClassSync-cadangan-lengkap-${todayYMD()}.json`, 'application/json;charset=utf-8;');
       showToast('Cadangan database penuh berhasil diekspor!', 'success');
     } catch (err) {
       console.error('[Export Full Backup Error]', err);
