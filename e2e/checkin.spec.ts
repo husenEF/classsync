@@ -155,3 +155,25 @@ test("a class the teacher missed is saved with nobody marked", async ({page}) =>
   await expect(page.getByText('Tidak ada yang hadir.')).toBeVisible();
   await expect(page.getByText(/^Guru:/)).toBeVisible();
 });
+
+test('a sick teacher can be replaced, and the substitute is named', async ({page}) => {
+  await page.locator('.cs-group__btn').filter({hasText: 'Ngaji Pagi'}).click();
+
+  const guru = page.getByRole('radiogroup', {name: /Status kehadiran guru/});
+  await guru.locator('label.cs-status__opt').filter({hasText: 'Sakit'}).click();
+  const pengganti = page.getByRole('list', {name: 'Guru pengganti'});
+  await expect(pengganti.getByRole('button', {name: /Kosong/})).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/Tidak ada kursus hari ini/)).toBeVisible();
+  await pengganti.getByRole('button', {name: /Diganti/}).click();
+  await page.getByRole('textbox', {name: 'Nama guru pengganti'}).fill('Ust. Budi');
+
+  await page.getByRole('button', {name: /Simpan presensi/}).click();
+  await expect(savedConfirmation(page)).toContainText('diganti Ust. Budi');
+
+  const [session] = await savedSessions(page);
+  expect(session.guruStatus).toBe('sakit');
+  expect(session.guruPengganti).toBe('Ust. Budi');
+
+  await page.getByRole('button', {name: /Riwayat/}).click();
+  await expect(page.getByText(/diganti Ust\. Budi/)).toBeVisible();
+});

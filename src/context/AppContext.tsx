@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useRef 
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 import { db, upsertStudent, AbsensiRecord, ScheduleRecord, StudentRecord, checkForAndMigratePreviousDatabases } from '../db';
-import { takesReason } from '../styles/palette';
+import { takesReason, takesSubstitute } from '../styles/palette';
 import { buildStatusMap, nameKey, splitByClass, parseNameList, presentNames, pruneKeterangan, rosterFromRecords, statusesFromPeserta, tally, unmarkedNames, type StatusKey, type StatusMap, type StatusTally } from '../roster';
 import { formatIndonesianDate } from '../utils/date';
 import { isTooLongForWhatsApp, WHATSAPP_MAX_CHARS } from '../utils/share';
@@ -66,6 +66,12 @@ interface AppContextType {
   setSessionGuruStatus: (status: StatusKey) => void;
   sessionGuruKeterangan: string;
   setSessionGuruKeterangan: (text: string) => void;
+  /**
+   * The substitute teacher's name while it is being typed. Undefined means the
+   * class was left empty; a string, even a blank one, means someone stood in.
+   */
+  sessionGuruPengganti: string | undefined;
+  setSessionGuruPengganti: (name: string | undefined) => void;
   handleMarkAllPresent: () => void;
   handleClearSession: () => void;
   sessionTally: StatusTally;
@@ -190,7 +196,7 @@ export const QR_SAFE_CHARS = 1200;
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
-export type LastSaved = { tanggal: string; tally: StatusTally; guruStatus?: StatusKey };
+export type LastSaved = { tanggal: string; tally: StatusTally; guruStatus?: StatusKey; guruPengganti?: string };
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 const deviceIsDark = () =>
@@ -210,6 +216,7 @@ export type PendingOverwrite = {
   keterangan?: Record<string, string>;
   guruStatus?: StatusKey;
   guruKeterangan?: string;
+  guruPengganti?: string;
   scheduleId?: number;
   waktu?: string;
   /** Set when the session being saved is an edit moved onto this one. */
@@ -265,6 +272,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [sessionKeterangan, setSessionKeteranganMap] = useState<Record<string, string>>({});
   const [sessionGuruStatus, setSessionGuruStatusState] = useState<StatusKey | undefined>(undefined);
   const [sessionGuruKeterangan, setSessionGuruKeteranganState] = useState<string>('');
+  const [sessionGuruPengganti, setSessionGuruPenggantiState] = useState<string | undefined>(undefined);
   const [touchedStudents, setTouchedStudents] = useState<Set<string>>(new Set());
 
   /**
@@ -621,7 +629,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               !existing.guruStatus && incoming.guruStatus
                 ? {
                     guruStatus: incoming.guruStatus,
-                    ...(incoming.guruKeterangan ? { guruKeterangan: incoming.guruKeterangan } : {})
+                    ...(incoming.guruKeterangan ? { guruKeterangan: incoming.guruKeterangan } : {}),
+                    ...(incoming.guruPengganti ? { guruPengganti: incoming.guruPengganti } : {})
                   }
                 : {};
             const combinedNames = Array.from(new Set([...existing.peserta, ...r.peserta]));
@@ -963,6 +972,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSessionKeteranganMap(existing?.keterangan ?? {});
     setSessionGuruStatusState(existing?.guruStatus);
     setSessionGuruKeteranganState(existing?.guruKeterangan ?? '');
+    setSessionGuruPenggantiState(existing?.guruPengganti);
 
     if (existing?.statuses && Object.keys(existing.statuses).length > 0) {
       setSessionStatuses(existing.statuses);
@@ -1083,11 +1093,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSessionGuruKeteranganState(text);
   };
 
+  const setSessionGuruPengganti = (name: string | undefined) => {
+    sessionDirtyRef.current = true;
+    setSessionGuruPenggantiState(name);
+  };
+
   /** Forget everything marked on screen besides the santri statuses. */
   const resetSessionExtras = () => {
     setSessionKeteranganMap({});
     setSessionGuruStatusState(undefined);
     setSessionGuruKeteranganState('');
+    setSessionGuruPenggantiState(undefined);
   };
 
   const handleMarkAllPresent = () => {
@@ -1310,6 +1326,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const keterangan = pruneKeterangan(sessionKeterangan, statuses);
     const guruKeterangan =
       takesReason(guruStatus) ? sessionGuruKeterangan.trim() || undefined : undefined;
+    // A substitute only stands in for a teacher who was not there; a blank
+    // name is the same as nobody.
+    const guruPengganti =
+      takesSubstitute(guruStatus) ? sessionGuruPengganti?.trim() || undefined : undefined;
 
     try {
       // A date can hold more than one session when each is linked to a
@@ -1333,6 +1353,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           keterangan,
           guruStatus,
           guruKeterangan,
+          guruPengganti,
           scheduleId: selectedScheduleId,
           waktu: waktuInput || undefined,
           ...(editingId !== null ? { editingId } : {})
@@ -1351,6 +1372,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           keterangan,
           guruStatus,
           guruKeterangan,
+          guruPengganti,
           scheduleId: selectedScheduleId,
           waktu: waktuInput || undefined,
           createdAt: Date.now()
@@ -1366,6 +1388,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...(keterangan ? { keterangan } : {}),
         ...(guruStatus ? { guruStatus } : {}),
         ...(guruKeterangan ? { guruKeterangan } : {}),
+        ...(guruPengganti ? { guruPengganti } : {}),
         scheduleId: selectedScheduleId,
         ...(waktuInput ? { waktu: waktuInput } : {}),
         createdAt: Date.now()
@@ -1379,7 +1402,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSessionStatuses({});
       setTouchedStudents(new Set());
       resetSessionExtras();
-      setLastSaved({ tanggal: tanggalInput, tally: tally(statuses), guruStatus });
+      setLastSaved({ tanggal: tanggalInput, tally: tally(statuses), guruStatus, guruPengganti });
       loadRecords();
       loadStudents();
       // Saving used to jump to the Riwayat tab half a second later, which left
@@ -1422,6 +1445,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             keterangan: staged.keterangan,
             guruStatus: staged.guruStatus,
             guruKeterangan: staged.guruKeterangan,
+            guruPengganti: staged.guruPengganti,
             scheduleId: staged.scheduleId,
             waktu: staged.waktu,
             createdAt: Date.now()
@@ -1444,6 +1468,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         keterangan: staged.keterangan,
         guruStatus: staged.guruStatus,
         guruKeterangan: staged.guruKeterangan,
+        guruPengganti: staged.guruPengganti,
         scheduleId: staged.scheduleId,
         waktu: staged.waktu,
         createdAt: Date.now()
@@ -1457,7 +1482,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSessionStatuses({});
       setTouchedStudents(new Set());
       resetSessionExtras();
-      setLastSaved({ tanggal: staged.tanggal, tally: tally(staged.statuses), guruStatus: staged.guruStatus });
+      setLastSaved({ tanggal: staged.tanggal, tally: tally(staged.statuses), guruStatus: staged.guruStatus, guruPengganti: staged.guruPengganti });
       loadRecords();
     } catch (err) {
       console.error('Error updating attendance:', err);
@@ -2222,6 +2247,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSessionGuruStatus,
       sessionGuruKeterangan,
       setSessionGuruKeterangan,
+      sessionGuruPengganti,
+      setSessionGuruPengganti,
       handleMarkAllPresent,
       handleClearSession,
       sessionTally,

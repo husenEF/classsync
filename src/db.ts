@@ -33,6 +33,11 @@ export interface AbsensiRecord {
   guruStatus?: StatusKey;
   /** Reason for the teacher's Izin or Lainnya mark. */
   guruKeterangan?: string;
+  /**
+   * Who taught in the teacher's place, when they were not there. Absent means
+   * nobody stood in and the class went without. Not indexed.
+   */
+  guruPengganti?: string;
 }
 
 export interface ScheduleRecord {

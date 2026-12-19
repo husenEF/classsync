@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { Check, ChevronDown, ChevronUp, Eraser, Pencil, Plus, Save, Search, Trash2, UserPlus, Users, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { formatIndonesianDate } from "../utils/date";
-import { STATUS_CODE, STATUS_LABEL, STATUS_ORDER, takesReason } from "../styles/palette";
+import { STATUS_CODE, STATUS_LABEL, STATUS_ORDER, takesReason, takesSubstitute } from "../styles/palette";
 import { nameKey, parseNameList, splitByClass } from "../roster";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
@@ -85,6 +85,8 @@ export const AttendanceInput: React.FC = () => {
     setSessionGuruStatus,
     sessionGuruKeterangan,
     setSessionGuruKeterangan,
+    sessionGuruPengganti,
+    setSessionGuruPengganti,
     handleMarkAllPresent,
     handleClearSession,
     handleAddStudent,
@@ -328,6 +330,9 @@ export const AttendanceInput: React.FC = () => {
               {lastSaved.guruStatus ? (
                 <li className={`cs-chip cs-chip--${lastSaved.guruStatus}`}>
                   Guru {STATUS_LABEL[lastSaved.guruStatus].toLowerCase()}
+                  {lastSaved.guruPengganti
+                    ? ` · diganti ${lastSaved.guruPengganti}`
+                    : ""}
                 </li>
               ) : null}
             </ul>
@@ -502,6 +507,55 @@ export const AttendanceInput: React.FC = () => {
                 />
               ) : null}
             </div>
+            {/* A teacher who was not there leaves the class either empty or
+                taught by someone else, whose name the report then carries. */}
+            {takesSubstitute(sessionGuruStatus) ? (
+              <div className="cs-field">
+                <p className="cs-field__label" id="guru_pengganti_label">
+                  Guru pengganti
+                </p>
+                <ul className="cs-groups" aria-labelledby="guru_pengganti_label">
+                  <li className="cs-group">
+                    <button
+                      type="button"
+                      className="cs-group__btn"
+                      aria-pressed={sessionGuruPengganti === undefined}
+                      onClick={() => setSessionGuruPengganti(undefined)}
+                    >
+                      Kosong
+                      <span className="cs-group__when">Tidak ada pengganti</span>
+                    </button>
+                  </li>
+                  <li className="cs-group">
+                    <button
+                      type="button"
+                      className="cs-group__btn"
+                      aria-pressed={sessionGuruPengganti !== undefined}
+                      onClick={() =>
+                        setSessionGuruPengganti(sessionGuruPengganti ?? "")
+                      }
+                    >
+                      Diganti
+                      <span className="cs-group__when">Diajar guru lain</span>
+                    </button>
+                  </li>
+                </ul>
+                {sessionGuruPengganti !== undefined ? (
+                  <input
+                    className="cs-input"
+                    type="text"
+                    value={sessionGuruPengganti}
+                    onChange={(e) => setSessionGuruPengganti(e.target.value)}
+                    aria-label="Nama guru pengganti"
+                    placeholder="Nama guru pengganti, contoh: Ust. Budi"
+                  />
+                ) : (
+                  <p className="cs-muted">
+                    Tidak ada kursus hari ini — sesi ini kosong di laporan.
+                  </p>
+                )}
+              </div>
+            ) : null}
             {linkedSchedule.guru ? null : (
               <div className="cs-row">
                 <p className="cs-muted">Nama guru kelas ini belum diisi.</p>

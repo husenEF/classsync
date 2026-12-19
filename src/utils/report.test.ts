@@ -67,7 +67,7 @@ describe('buildWhatsAppReport with the newer fields', () => {
     const withGuru = buildWhatsAppReport({
       periodLabel: 'September - Oktober 2026',
       weeks,
-      records: [{...pagi, guruStatus: 'sakit', guruKeterangan: 'x'}, pagiMoved],
+      records: [{...pagi, guruStatus: 'sakit', guruKeterangan: 'x', guruPengganti: 'Ust. Budi'}, pagiMoved],
       classes: [{id: 1, title: 'Ngaji Pagi', guru: 'Ust. Ahmad'}, classes[1]],
     });
     expect(withGuru).toBe(plain);
@@ -161,7 +161,7 @@ describe('buildWhatsAppReportCompact', () => {
 
   it('records a session the teacher missed, with nobody marked', () => {
     const missed = {tanggal: '2026-10-26', peserta: [], statuses: {}, guruStatus: 'sakit' as const, scheduleId: 1};
-    expect(compact([missed])).toContain('Tgl 26/10 - Guru: Sakit\n-\n');
+    expect(compact([missed])).toContain('Tgl 26/10 - Guru: Sakit\nTidak ada kursus\n');
     expect(build([missed])).toContain('* Tgl Kursus : 26/10\n* Peserta : -');
   });
 
@@ -229,12 +229,95 @@ describe('Izin reasons in the compact report', () => {
           keterangan: {budi: 'acara keluarga'},
           guruStatus: 'izin',
           guruKeterangan: 'rapat',
+          guruPengganti: 'Ust. Budi',
           scheduleId: 1,
         },
       ],
       classes: [{id: 1, title: 'Ngaji Pagi'}],
     });
-    expect(text).toContain('Tgl 26/10 - Guru: Izin (rapat)');
+    expect(text).toContain('Tgl 26/10 - Guru: Ust. Budi (pengganti; guru izin - rapat)');
     expect(text).toContain('Izin (1): Budi - acara keluarga');
+  });
+});
+
+describe('a substitute teacher in the compact report', () => {
+  const compact = (records: Parameters<typeof buildWhatsAppReportCompact>[0]['records']) =>
+    buildWhatsAppReportCompact({
+      periodLabel: 'September - Oktober 2026',
+      weeks,
+      records,
+      classes: [
+        {id: 1, title: 'Ngaji Pagi', guru: 'Ust. Ahmad'},
+        {id: 2, title: 'Tahfidz Sore'},
+      ],
+    });
+
+  it('names the substitute in place of the class teacher', () => {
+    const missed = {
+      tanggal: '2026-10-26',
+      peserta: ['Ubin'],
+      statuses: {ubin: 'hadir'} as const,
+      guruStatus: 'sakit' as const,
+      guruPengganti: 'Ust. Budi',
+      scheduleId: 1,
+    };
+    const text = compact([missed]);
+    expect(text).toContain('Guru: Ust. Ahmad\n');
+    expect(text).toContain('Tgl 26/10 - Guru: Ust. Budi (pengganti; Ust. Ahmad sakit)\nHadir (1): Ubin');
+  });
+
+  it('keeps the reason and falls back to "guru" when the class has no teacher named', () => {
+    const text = compact([
+      {
+        tanggal: '2026-10-28',
+        peserta: [],
+        statuses: {},
+        guruStatus: 'izin',
+        guruKeterangan: 'rapat',
+        guruPengganti: 'Ust. Budi',
+        scheduleId: 2,
+      },
+    ]);
+    expect(text).toContain('Tgl 28/10 - Guru: Ust. Budi (pengganti; guru izin - rapat)');
+  });
+
+  it('ignores a substitute recorded against a teacher who was there', () => {
+    const text = compact([
+      {tanggal: '2026-10-26', peserta: [], statuses: {}, guruStatus: 'hadir', guruPengganti: 'Ust. Budi', scheduleId: 1},
+    ]);
+    expect(text).toContain('Tgl 26/10 - Guru: Hadir');
+    expect(text).not.toContain('Ust. Budi');
+  });
+
+  it('empties a day with no substitute, whatever santri were marked', () => {
+    const empty = {
+      tanggal: '2026-10-26',
+      peserta: ['Ubin'],
+      statuses: {ubin: 'hadir', aan: 'sakit'} as const,
+      guruStatus: 'sakit' as const,
+      scheduleId: 1,
+    };
+    const text = compact([empty]);
+    expect(text).toContain('Tgl 26/10 - Guru: Sakit\nTidak ada kursus\n');
+    expect(text).not.toContain('Ubin');
+    expect(text).toContain('Total pekan ini: 0H / 0S / 0I / 0A / 0E');
+    expect(build([empty])).toContain('* Tgl Kursus : 26/10\n* Peserta : -');
+  });
+
+  it('keeps the santri when a substitute taught', () => {
+    const taught = {
+      tanggal: '2026-10-26',
+      peserta: ['Ubin'],
+      statuses: {ubin: 'hadir'} as const,
+      guruStatus: 'sakit' as const,
+      guruPengganti: 'Ust. Budi',
+      scheduleId: 1,
+    };
+    expect(build([taught])).toContain('* Peserta : Ubin (H)');
+  });
+
+  it('leaves the coordinator format untouched by a substitute', () => {
+    const plain = {tanggal: '2026-10-26', peserta: [], statuses: {}, guruStatus: 'sakit' as const, scheduleId: 1};
+    expect(build([{...plain, guruPengganti: 'Ust. Budi'}])).toBe(build([plain]));
   });
 });

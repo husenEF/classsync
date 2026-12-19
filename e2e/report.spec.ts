@@ -146,6 +146,9 @@ test("the teacher, and a reason for Lainnya, reach both report formats", async (
 
   const guru = page.getByRole('radiogroup', {name: /guru Ust\. Ahmad/});
   await guru.locator('label.cs-status__opt').filter({hasText: 'Sakit'}).click();
+  // Someone stood in, so the lesson happened and the santri still count.
+  await page.getByRole('list', {name: 'Guru pengganti'}).getByRole('button', {name: /Diganti/}).click();
+  await page.getByRole('textbox', {name: 'Nama guru pengganti'}).fill('Ust. Budi');
   await mark(page, 'Ubin', 'Hadir');
   await mark(page, 'Aan', 'Lainnya');
   await page.getByRole('textbox', {name: 'Keterangan Aan'}).fill('jemputan telat');
@@ -173,7 +176,7 @@ test("the teacher, and a reason for Lainnya, reach both report formats", async (
   expect(rapi).toContain('*LAPORAN KURSUS*');
   expect(rapi).toContain('Kelas: Ngaji Pagi');
   expect(rapi).toContain('Guru: Ust. Ahmad');
-  expect(rapi).toMatch(/Tgl \d+\/\d+ - Guru: Sakit/);
+  expect(rapi).toMatch(/Tgl \d+\/\d+ - Guru: Ust\. Budi \(pengganti; Ust\. Ahmad sakit\)/);
   expect(rapi).toContain('Hadir (1): Ubin');
   expect(rapi).toContain('Lainnya (1): Aan - jemputan telat');
   expect(rapi).toContain('Total pekan ini: 1H / 0S / 0I / 0A / 1E');
