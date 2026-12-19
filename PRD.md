@@ -76,7 +76,7 @@ Menyimpan daftar jadwal berulang di setiap pekannya.
 - Pintasan cepat: Tombol `"Input Absensi Sesi Ini"` ditempatkan langsung di item kartu jadwal, memindahkan pengguna langsung ke tab input presensi lengkap dengan tanggal dan sesi terhubung yang sudah terisi otomatis.
 
 ### 4.3. Saringan & Generator Laporan Mingguan Terpilah (Isolated Report Generator)
-- **Komponen Periode**: Periode bulanan dalam pekan utuh Ahad–Sabtu (misal: Oktober - November 2026 = 18 Okt–14 Nov). Pekan yang memuat tanggal 19 membuka periode berikutnya, jadi periode mulai pada hari Ahad yang jatuh tanggal 13–19 dan berisi 4 pekan, atau 5 bila jaraknya 35 hari.
+- **Komponen Periode**: Periode bulanan dalam pekan utuh Ahad–Sabtu (misal: Oktober - November 2026 = 18 Okt–14 Nov). Pekan yang selesai paling lambat tanggal 19 masuk periode bulan itu, jadi periode mulai pada hari Ahad yang jatuh tanggal 14–20 dan berisi 4 pekan, atau 5 bila jaraknya 35 hari.
 - **Filter Sesi Jadwal / Pengingat**:
   - Menyediakan filter dropdown khusus berisi opsi: "Semua Sesi", "Hanya Sesi Tanpa Hubungan Jadwal", atau daftar jadwal mengajar spesifik.
   - Memilih filter ini otomatis membagi dan menyaring daftar periksa di *"Pilih Presensi yang Disertakan"* agar tidak saling tumpang tindih dengan data jadwal kursus yang lain.

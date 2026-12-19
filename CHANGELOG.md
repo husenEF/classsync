@@ -17,6 +17,34 @@ release will refuse to run on an empty one.
 
 ## Unreleased
 
+### Added
+
+- **A missing teacher can have a substitute.** Once the teacher is marked
+  *Sakit*, *Izin* or *Alpa*, a *Guru pengganti* choice appears: *Diganti*
+  with the substitute's name, or *Kosong* (the default).
+  - *Diganti*: the *Format rapi* report names the substitute as that
+    session's teacher in place of the class's own, e.g. "Tgl 26/10 - Guru:
+    Ust. Budi (pengganti; Ust. Ahmad sakit)", and Riwayat shows "· diganti
+    Ust. Budi".
+  - *Kosong*: there was no lesson that day, so the session is empty in both
+    reports whatever santri were marked — "Tidak ada kursus" in *Format
+    rapi*, "Peserta : -" in *Format klasik* — and adds nothing to the weekly
+    total. Riwayat shows "· tidak ada kursus".
+
+### Changed
+
+- **A week that ends on the 19th closes its report period.** It used to open
+  the next one, so *13-19 Desember* was missing from *November - Desember
+  2026*. A period now starts on the Sunday that falls on the 14th–20th:
+  *November - Desember 2026* is 15 Nov – 19 Des (5 weeks) and *Desember 2026
+  - Januari 2027* is 20 Des – 16 Jan (4 weeks). Only periods next to a month
+  whose 19th is a Saturday change, which includes *Agustus - September* and
+  *September - Oktober 2026*. Period names are unchanged, so saved Excel
+  drafts still open, with the dates they were saved with.
+- **A day the teacher missed with no substitute reports empty.** This also
+  applies to sessions saved before this version: a teacher marked *Sakit*,
+  *Izin* or *Alpa* there now reports as no lesson.
+
 ## 2.10.0 — 2026-11-23
 
 ### Added

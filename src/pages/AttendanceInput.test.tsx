@@ -731,6 +731,48 @@ describe('a session the teacher missed', () => {
     expect(await db.absensi.count()).toBe(0);
   });
 
+  it('names a substitute teacher, or leaves the class empty', async () => {
+    renderPage();
+    await rosterNames();
+
+    await userEvent.click(await screen.findByRole('button', {name: /Ngaji Pagi/}));
+    expect(screen.queryByText('Guru pengganti')).toBeNull();
+
+    const guru = within(screen.getByRole('radiogroup', {name: /guru Ust\. Ahmad/}));
+    await userEvent.click(guru.getByRole('radio', {name: 'Sakit'}));
+    expect(within(screen.getByRole('list', {name: 'Guru pengganti'})).getByRole('button', {name: /Kosong/})).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('textbox', {name: 'Nama guru pengganti'})).toBeNull();
+
+    await userEvent.click(within(screen.getByRole('list', {name: 'Guru pengganti'})).getByRole('button', {name: /Diganti/}));
+    await userEvent.type(screen.getByRole('textbox', {name: 'Nama guru pengganti'}), ' Ust. Budi ');
+    await userEvent.click(saveButton());
+
+    await waitFor(async () => expect(await db.absensi.count()).toBe(1));
+    const [record] = await db.absensi.toArray();
+    expect(record.guruStatus).toBe('sakit');
+    expect(record.guruPengganti).toBe('Ust. Budi');
+  });
+
+  it('drops the substitute when the teacher is marked present after all', async () => {
+    renderPage();
+    await rosterNames();
+
+    await userEvent.click(await screen.findByRole('button', {name: /Ngaji Pagi/}));
+    const guru = within(screen.getByRole('radiogroup', {name: /guru Ust\. Ahmad/}));
+    await userEvent.click(guru.getByRole('radio', {name: 'Sakit'}));
+    await userEvent.click(within(screen.getByRole('list', {name: 'Guru pengganti'})).getByRole('button', {name: /Diganti/}));
+    await userEvent.type(screen.getByRole('textbox', {name: 'Nama guru pengganti'}), 'Ust. Budi');
+    await userEvent.click(guru.getByRole('radio', {name: 'Hadir'}));
+    expect(screen.queryByText('Guru pengganti')).toBeNull();
+    await userEvent.click(marksFor('Ahmad Fauzi').getByRole('radio', {name: 'Hadir'}));
+    await userEvent.click(saveButton());
+
+    await waitFor(async () => expect(await db.absensi.count()).toBe(1));
+    const [record] = await db.absensi.toArray();
+    expect(record.guruStatus).toBe('hadir');
+    expect(record).not.toHaveProperty('guruPengganti');
+  });
+
   it('saves for a class nobody has been added to yet', async () => {
     await db.students.clear();
     renderPage();

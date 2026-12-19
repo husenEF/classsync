@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {AppProvider} from '../context/AppContext';
 import {AttendanceInput} from './AttendanceInput';
 import {db} from '../db';
+import {todayYMD} from '../utils/period';
 
 /**
  * Marks must survive a slow database.
@@ -124,7 +125,7 @@ describe('a mark made while the database is still reading', () => {
 
   it('still reads a saved session back when nothing has been marked yet', async () => {
     await db.absensi.add({
-      tanggal: new Date().toISOString().slice(0, 10),
+      tanggal: todayYMD(),
       peserta: ['Ahmad Fauzi'],
       statuses: {'ahmad fauzi': 'hadir', 'budi santoso': 'sakit'},
       createdAt: Date.now(),

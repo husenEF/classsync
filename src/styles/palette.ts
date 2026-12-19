@@ -245,3 +245,17 @@ export const STATUS_WITH_REASON: readonly StatusKey[] = ['izin', 'etc'];
 export function takesReason(status: StatusKey | undefined): boolean {
   return status !== undefined && STATUS_WITH_REASON.includes(status);
 }
+
+/**
+ * Teacher marks that mean they were not there: Sakit, Izin and Alpa. Lainnya
+ * is left out, since it covers a teacher who came late or had to step out.
+ */
+export const STATUS_ABSENT: readonly StatusKey[] = ['sakit', 'izin', 'alpa'];
+
+/**
+ * Whether the teacher's mark leaves the class needing someone else. Only then
+ * can a substitute (guru pengganti) be named; without one there was no lesson.
+ */
+export function takesSubstitute(status: StatusKey | undefined): boolean {
+  return status !== undefined && STATUS_ABSENT.includes(status);
+}

@@ -1,5 +1,5 @@
 import {markedEntries, participantLine, reasonFor, tally, type StatusMap} from '../roster';
-import {STATUS_CODE, STATUS_ORDER, STATUS_REPORT_LABEL, takesReason, type StatusKey} from '../styles/palette';
+import {STATUS_CODE, STATUS_ORDER, STATUS_REPORT_LABEL, takesReason, takesSubstitute, type StatusKey} from '../styles/palette';
 import {formatDateShort} from './date';
 
 type ReportRecord = {
@@ -9,6 +9,7 @@ type ReportRecord = {
   keterangan?: Record<string, string>;
   guruStatus?: StatusKey;
   guruKeterangan?: string;
+  guruPengganti?: string;
   scheduleId?: number;
 };
 
@@ -82,6 +83,17 @@ export function sessionsByClassName<R extends {scheduleId?: number}>(
   return loose.length > 0 ? [...groups, {title: NO_CLASS_TITLE, records: loose}] : groups;
 }
 
+/**
+ * A session whose teacher was not there and nobody stood in: no lesson was
+ * given that day, so the report shows it empty whatever santri were marked.
+ */
+export function isNoLesson(rec: {guruStatus?: StatusKey; guruPengganti?: string}): boolean {
+  return takesSubstitute(rec.guruStatus) && !(rec.guruPengganti ?? '').trim();
+}
+
+/** What the report says in place of the santri for a day with no lesson. */
+export const NO_LESSON_TEXT = 'Tidak ada kursus';
+
 const sessionsIn = (records: readonly ReportRecord[], week: ReportWeek) =>
   records
     .filter((r) => r.tanggal >= week.start && r.tanggal <= week.end)
@@ -102,7 +114,7 @@ function weekLines(weeks: readonly ReportWeek[], records: readonly ReportRecord[
         // A comma after the date when another session follows in the same week.
         const trailingComma = idx < inWeek.length - 1 ? ',' : '';
         lines.push(`* Tgl Kursus : ${formatDateShort(rec.tanggal)}${trailingComma}`);
-        lines.push(`* Peserta : ${participantLine(rec)}`);
+        lines.push(`* Peserta : ${isNoLesson(rec) ? '-' : participantLine(rec)}`);
       });
     }
     lines.push('');
@@ -138,11 +150,23 @@ export function buildWhatsAppReport({periodLabel, weeks, records, classes}: Repo
   return lines.join('\n').trim() + '\n';
 }
 
-/** "Guru: Sakit", or "Guru: Izin (rapat)", or nothing when it was not recorded. */
-function guruPart(rec: ReportRecord): string {
+/**
+ * "Guru: Sakit", or "Guru: Izin (rapat)", or nothing when it was not recorded.
+ *
+ * When someone stood in, they are named as that session's teacher in place of
+ * the class's own, which follows as the one they replaced:
+ * "Guru: Ust. Budi (pengganti; Ust. Ahmad sakit)".
+ */
+function guruPart(rec: ReportRecord, classGuru?: string): string {
   if (!rec.guruStatus) return '';
   const reason = takesReason(rec.guruStatus) ? (rec.guruKeterangan ?? '').trim() : '';
-  return ` - Guru: ${STATUS_REPORT_LABEL[rec.guruStatus]}${reason ? ` (${reason})` : ''}`;
+  const label = STATUS_REPORT_LABEL[rec.guruStatus];
+  const pengganti = takesSubstitute(rec.guruStatus) ? (rec.guruPengganti ?? '').trim() : '';
+  if (pengganti) {
+    const absent = `${classGuru || 'guru'} ${label.toLowerCase()}${reason ? ` - ${reason}` : ''}`;
+    return ` - Guru: ${pengganti} (pengganti; ${absent})`;
+  }
+  return ` - Guru: ${label}${reason ? ` (${reason})` : ''}`;
 }
 
 /** One line per status the session used: "Sakit (1): Aan". */
@@ -165,7 +189,11 @@ function statusLines(rec: ReportRecord): string[] {
   return lines;
 }
 
-function compactWeekLines(weeks: readonly ReportWeek[], records: readonly ReportRecord[]): string[] {
+function compactWeekLines(
+  weeks: readonly ReportWeek[],
+  records: readonly ReportRecord[],
+  classGuru?: string,
+): string[] {
   const lines: string[] = [];
   for (const week of weeks) {
     const inWeek = sessionsIn(records, week);
@@ -178,7 +206,11 @@ function compactWeekLines(weeks: readonly ReportWeek[], records: readonly Report
 
     const total = tally({});
     for (const rec of inWeek) {
-      lines.push(`Tgl ${formatDateShort(rec.tanggal)}${guruPart(rec)}`);
+      lines.push(`Tgl ${formatDateShort(rec.tanggal)}${guruPart(rec, classGuru)}`);
+      if (isNoLesson(rec)) {
+        lines.push(NO_LESSON_TEXT, '');
+        continue;
+      }
       lines.push(...statusLines(rec), '');
       for (const e of markedEntries(rec)) total[e.status] += 1;
     }
@@ -213,7 +245,7 @@ export function buildWhatsAppReportCompact({periodLabel, weeks, records, classes
     }
     if (section.guru) lines.push(`Guru: ${section.guru}`);
     lines.push('');
-    lines.push(...compactWeekLines(weeks, section.records));
+    lines.push(...compactWeekLines(weeks, section.records, section.guru));
   }
 
   return lines.join('\n').trim() + '\n';

@@ -10,7 +10,8 @@ import {
 } from 'lucide-react';
 import {useApp} from '../context/AppContext';
 import {formatIndonesianDate} from '../utils/date';
-import {STATUS_LABEL, STATUS_ORDER, takesReason, type StatusKey} from '../styles/palette';
+import {STATUS_LABEL, STATUS_ORDER, takesReason, takesSubstitute, type StatusKey} from '../styles/palette';
+import {NO_LESSON_TEXT} from '../utils/report';
 import {nameKey, reasonFor, tally} from '../roster';
 import {filterByClass, parseClassFilter, type ClassFilter} from '../utils/classFilter';
 import {Button} from '../ui/Button';
@@ -258,6 +259,11 @@ export const AttendanceHistory: React.FC = () => {
                   {STATUS_LABEL[record.guruStatus]}
                   {takesReason(record.guruStatus) && record.guruKeterangan
                     ? ` — ${record.guruKeterangan}`
+                    : ''}
+                  {takesSubstitute(record.guruStatus)
+                    ? record.guruPengganti
+                      ? ` · diganti ${record.guruPengganti}`
+                      : ` · ${NO_LESSON_TEXT.toLowerCase()}`
                     : ''}
                 </p>
               ) : null}
