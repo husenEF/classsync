@@ -18,6 +18,9 @@ const data = {
 };
 const code = encodeURIComponent(Buffer.from(JSON.stringify(data)).toString('base64'));
 
+/** The app's own address and nothing more. On GitHub Actions the build lives under /<repo>/. */
+const clean = (url: URL) => /^\/([^/]+\/)?$/.test(url.pathname) && !url.search && !url.hash;
+
 /** Everything about the page's requests that the web host gets to read. */
 function watchRequests(page: Page) {
   const seen: string[] = [];
@@ -56,7 +59,7 @@ test('a new link never reaches the web host', async ({page}) => {
 
   const dialog = page.getByRole('alertdialog');
   await expect(dialog).toContainText('1 sesi presensi');
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL(clean);
   expect(seen.length).toBeGreaterThan(0);
   expect(seen.join('\n')).not.toContain(code);
 
@@ -76,7 +79,7 @@ for (const [name, link] of [
     await page.goto(link);
 
     await expect(page.getByRole('alertdialog')).toContainText('1 sesi presensi');
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL(clean);
     await page.waitForLoadState('networkidle');
 
     const addresses = await cachedAddresses(page);
@@ -85,7 +88,7 @@ for (const [name, link] of [
 
     await page.goBack();
     await page.goForward();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL(clean);
     await expect(page.getByRole('button', {name: 'Riwayat', exact: true})).toBeVisible();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
