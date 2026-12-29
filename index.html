@@ -2,6 +2,8 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
+    <!-- An older sync link has data after "?"; keep it out of the Referer. -->
+    <meta name="referrer" content="strict-origin" />
     <script>
       // Automatically redirect to add a trailing slash if accessed on subdirectory without one
       // This ensures relative assets like manifest.json and sw.js resolve correctly on GitHub Pages
@@ -9,7 +11,10 @@
         const segments = window.location.pathname.split('/');
         const lastSegment = segments[segments.length - 1];
         if (lastSegment && !lastSegment.includes('.')) {
-          window.location.replace(window.location.href + '/');
+          // Added to the path, not to the end of the address, which may
+          // carry a sync link after "#".
+          const { origin, pathname, search, hash } = window.location;
+          window.location.replace(origin + pathname + '/' + search + hash);
         }
       }
     </script>
