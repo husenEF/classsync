@@ -134,7 +134,10 @@ santri yang memang tidak tercatat sama sekali.
 - **Jadwal** — kelas mingguan berulang, lengkap dengan pengingat dan ekspor ke
   kalender HP.
 - **Sinkron HP** — memindahkan data antar perangkat lewat QR code atau tautan,
-  tanpa server perantara. Data yang masuk digabungkan, bukan menimpa.
+  tanpa server perantara. Data yang masuk digabungkan, bukan menimpa. Isi tautan
+  ada di belakang tanda `#`, bagian alamat yang tidak dikirim peramban ke server,
+  tetapi siapa pun yang memegang tautannya bisa membaca nama santri dan
+  presensinya.
 - **Cadangan** — ekspor/impor seluruh basis data sebagai satu berkas JSON.
 - **Mode gelap** dan **PWA** — bisa dipasang di layar utama dan dibuka offline.
 
@@ -283,6 +286,7 @@ Berkasnya ada di `e2e/`:
 | `report.spec.ts` | Bentuk laporan WhatsApp |
 | `accessibility.spec.ts` | Cincin fokus, operasi lewat papan ketik, huruf pada tanda, 320px tanpa geser samping, ukuran sasaran sentuh |
 | `pages.spec.ts` | Jadwal (tambah, hapus, muncul di presensi), Sinkron, dan sapuan ukuran sasaran sentuh di kelima tab |
+| `sync-link.spec.ts` | Tautan sinkron: datanya tidak pernah dikirim ke server, tidak tertinggal di alamat, riwayat, atau cache offline |
 | `pwa.spec.ts` | Manifest tersaji, tiap ikon ada dan bertipe benar, warna chrome peramban, skema warna kontrol bawaan |
 
 Karena aplikasinya tidak punya API, data contoh ditulis langsung ke IndexedDB

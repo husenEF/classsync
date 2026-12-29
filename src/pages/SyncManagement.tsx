@@ -197,6 +197,13 @@ export const SyncManagement: React.FC = () => {
             Data Anda dibuat menjadi satu tautan. Kirim tautan itu lewat WhatsApp, lalu
             buka di HP tujuan.
           </p>
+          <p className="cs-muted">
+            <b>
+              Siapa pun yang memegang tautan ini bisa membaca nama santri dan
+              presensinya.
+            </b>{' '}
+            Kirim hanya ke orang yang Anda percaya, jangan ke grup.
+          </p>
           <div className="cs-row">
             <Button icon={<Link2 className="cs-icon" />} onClick={handleCopyDirectSyncLink}>
               Salin tautan

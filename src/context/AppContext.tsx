@@ -6,6 +6,7 @@ import { takesReason, takesSubstitute } from '../styles/palette';
 import { buildStatusMap, nameKey, splitByClass, parseNameList, presentNames, pruneKeterangan, rosterFromRecords, statusesFromPeserta, tally, unmarkedNames, type StatusKey, type StatusMap, type StatusTally } from '../roster';
 import { formatIndonesianDate } from '../utils/date';
 import { isTooLongForWhatsApp, WHATSAPP_MAX_CHARS } from '../utils/share';
+import { buildSyncLink, takeSyncCode } from '../utils/syncLink';
 import { buildWhatsAppReport, buildWhatsAppReportCompact, type WaReportFormat } from '../utils/report';
 import { currentReportPeriod, getRecordPeriod, periodWeeks, todayYMD, type ReportPeriod } from '../utils/period';
 
@@ -697,17 +698,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     loadSchedules();
     loadStudents();
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const syncToken = urlParams.get('sync');
-    if (syncToken) {
-      const cleanUrl = window.location.origin + window.location.pathname;
-      window.history.replaceState({}, document.title, cleanUrl);
+    const openSyncLink = () => {
+      const syncCode = takeSyncCode();
+      if (!syncCode) return;
 
       setTimeout(() => {
         // Staged rather than merged: the confirmation dialog shows what is in
         // the link before any of it touches the teacher's data.
         try {
-          const decodedString = decodeURIComponent(escape(atob(syncToken)));
+          const decodedString = decodeURIComponent(escape(atob(syncCode)));
           const jsonData = JSON.parse(decodedString);
           handleSmartMergeImport(jsonData);
         } catch (err) {
@@ -715,7 +714,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           showToast('Tautan sinkronisasi rusak atau tidak terbaca.', 'error');
         }
       }, 800);
-    }
+    };
+
+    openSyncLink();
+    // Opening a link in a tab that already shows the app changes only the part
+    // after "#", which does not reload the page.
+    window.addEventListener('hashchange', openSyncLink);
+    return () => window.removeEventListener('hashchange', openSyncLink);
   }, []);
 
   // Request browser desktop notifications
@@ -2014,7 +2019,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const u8String = unescape(encodeURIComponent(jsonString));
       const b64 = btoa(u8String);
 
-      const syncUrl = `${window.location.origin}${window.location.pathname}?sync=${encodeURIComponent(b64)}`;
+      const syncUrl = buildSyncLink(b64);
 
       navigator.clipboard.writeText(syncUrl)
         .then(() => {

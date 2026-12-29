@@ -17,6 +17,17 @@ release will refuse to run on an empty one.
 
 ## Unreleased
 
+### Changed
+
+- **A sync link keeps its data on the phone.** The data in a *Salin tautan*
+  link now sits after "#" in the address, which a browser never sends to the
+  web host; it used to sit after "?". Links sent earlier still open. Either
+  way the address is cleaned as soon as the link is read, and the offline
+  cache no longer keeps it. A phone still on an older version has to open
+  ClassSync once to update before a new link works there.
+- **Sinkron says who can read a link.** Anyone holding it can read the
+  santri's names and attendance, so it now says so next to *Salin tautan*.
+
 ## 2.11.1 — 2026-12-20
 
 ### Fixed
